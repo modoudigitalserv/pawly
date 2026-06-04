@@ -3,20 +3,24 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Search, SlidersHorizontal, ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
 
-// Dummy data for visual presentation
-const DUMMY_PRODUCTS = [
-  { id: "1", title: "Croquettes Royal Canin Maxi Adult", brand: "Royal Canin", price: 650, originalPrice: 720, rating: 4.8, reviewsCount: 124, imageUrl: "", isNew: false, discountBadge: "-10%" },
-  { id: "2", title: "Arbre à chat géant 180cm", brand: "CatTree", price: 890, rating: 4.5, reviewsCount: 89, imageUrl: "", isNew: true },
-  { id: "3", title: "Collier anti-puces et tiques Seresto", brand: "Seresto", price: 345, rating: 4.9, reviewsCount: 312, imageUrl: "" },
-  { id: "4", title: "Jouet KONG Classic Rouge", brand: "KONG", price: 120, rating: 4.7, reviewsCount: 45, imageUrl: "" },
-  { id: "5", title: "Litière agglomérante parfumée 10L", brand: "EverClean", price: 185, originalPrice: 200, rating: 4.6, reviewsCount: 67, imageUrl: "", discountBadge: "-15%" },
-  { id: "6", title: "Pâtée Gourmet Gold Poulet", brand: "Gourmet", price: 15, rating: 4.4, reviewsCount: 18, imageUrl: "" },
-  { id: "7", title: "Shampooing Doux Chiot & Chaton", brand: "Beaphar", price: 85, rating: 4.2, reviewsCount: 34, imageUrl: "", isNew: true },
-  { id: "8", title: "Caisse de transport rigide", brand: "Ferplast", price: 290, rating: 4.8, reviewsCount: 112, imageUrl: "" },
-];
+export default async function BoutiquePage() {
+  const supabase = await createClient();
+  const { data: products, error } = await supabase.from('products').select('*, product_categories(name)');
 
-export default function BoutiquePage() {
+  // Mapping DB products to UI Card format
+  const formattedProducts = products?.map(p => ({
+    id: p.id,
+    title: p.title,
+    brand: p.product_categories?.name || "Général",
+    price: p.price,
+    rating: 4.5, // Dummy value for UI testing
+    reviewsCount: 12, // Dummy value
+    imageUrl: p.images && p.images.length > 0 ? p.images[0] : "",
+    isNew: true,
+  })) || [];
+
   return (
     <div className="container mx-auto px-4 py-8">
       {/* Breadcrumbs */}
@@ -29,7 +33,7 @@ export default function BoutiquePage() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
         <div>
           <h1 className="text-3xl font-bold mb-2">Boutique Pawly</h1>
-          <p className="text-muted-foreground">Découvrez nos +2000 produits pour vos compagnons</p>
+          <p className="text-muted-foreground">Découvrez nos {formattedProducts.length > 0 ? formattedProducts.length : '+2000'} produits pour vos compagnons</p>
         </div>
         
         <div className="w-full md:w-auto flex gap-2">
@@ -71,10 +75,16 @@ export default function BoutiquePage() {
         {/* Product Grid */}
         <div className="flex-1">
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">
-            {DUMMY_PRODUCTS.map((product) => (
+            {formattedProducts.map((product) => (
               <ProductCard key={product.id} {...product} />
             ))}
           </div>
+          
+          {formattedProducts.length === 0 && (
+            <div className="text-center py-12 text-muted-foreground">
+              Aucun produit disponible pour le moment.
+            </div>
+          )}
           
           <div className="mt-12 flex justify-center">
             <Button variant="outline" className="rounded-xl px-8">Charger plus de produits</Button>

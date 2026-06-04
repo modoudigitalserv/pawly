@@ -3,38 +3,26 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Image as ImageIcon, Video, Calendar, Sparkles } from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
 
-const DUMMY_POSTS: SocialPostProps[] = [
-  {
-    id: "1",
-    authorName: "Sarah M.",
-    petName: "Luna",
-    timeAgo: "Il y a 2 heures",
-    content: "Première balade à la plage pour Luna ! Elle était terrifiée par les vagues au début, mais maintenant on ne peut plus la sortir de l'eau 😂🌊🐶",
-    likesCount: 124,
-    commentsCount: 18,
-    isLiked: true,
-  },
-  {
-    id: "2",
-    authorName: "Dr. Amine Benali",
-    timeAgo: "Il y a 5 heures",
-    content: "🐾 Conseil Vétérinaire de la semaine : N'oubliez pas que la chaleur arrive. Pensez à toujours laisser de l'eau fraîche à disposition de vos animaux et évitez les promenades sur le bitume brûlant entre 12h et 16h.",
-    likesCount: 342,
-    commentsCount: 45,
-  },
-  {
-    id: "3",
-    authorName: "Karim",
-    petName: "Simba",
-    timeAgo: "Hier",
-    content: "Est-ce que quelqu'un a des recommandations pour des croquettes sans céréales pour un chat stérilisé de 4 ans ? Simba devient un peu difficile ces derniers temps... 🤔",
-    likesCount: 12,
-    commentsCount: 8,
-  }
-];
+export default async function CommunautePage() {
+  const supabase = await createClient();
+  const { data: posts } = await supabase
+    .from('posts')
+    .select('*, user_profiles(full_name, avatar_url)')
+    .order('created_at', { ascending: false });
 
-export default function CommunautePage() {
+  const formattedPosts: SocialPostProps[] = posts?.map(post => ({
+    id: post.id,
+    authorName: post.user_profiles?.full_name || "Utilisateur Pawly",
+    petName: post.pet_id ? "Compagnon" : undefined,
+    timeAgo: new Date(post.created_at).toLocaleDateString(), // Simple format for now
+    content: post.content,
+    likesCount: post.likes_count || 0,
+    commentsCount: post.comments_count || 0,
+    isLiked: false,
+  })) || [];
+
   return (
     <div className="container mx-auto px-4 py-8 max-w-6xl">
       <div className="flex flex-col md:flex-row gap-8">
@@ -116,10 +104,16 @@ export default function CommunautePage() {
 
           {/* Posts List */}
           <div className="space-y-6">
-            {DUMMY_POSTS.map((post) => (
+            {formattedPosts.map((post) => (
               <SocialPostCard key={post.id} {...post} />
             ))}
           </div>
+          
+          {formattedPosts.length === 0 && (
+             <div className="text-center py-12 text-muted-foreground">
+               Aucune publication pour le moment.
+             </div>
+          )}
           
           <div className="mt-8 text-center pb-8">
             <Button variant="outline" className="rounded-xl px-8">Charger plus de publications</Button>

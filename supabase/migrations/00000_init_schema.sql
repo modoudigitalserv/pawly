@@ -129,4 +129,3 @@ CREATE POLICY "Users can delete their own pets" ON public.pets FOR DELETE USING 
 -- Enable realtime
 ALTER PUBLICATION supabase_realtime ADD TABLE public.user_profiles;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.pets;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.messages;

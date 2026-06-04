@@ -3,17 +3,28 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Search, MapPin, SlidersHorizontal, ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
 
-const DUMMY_SERVICES = [
-  { id: "1", name: "Dr. Amine Benali", profession: "Vétérinaire", rating: 4.9, reviewsCount: 128, location: "Casablanca, Maarif", distance: "2 km", priceFrom: 200, imageUrl: "", isVerified: true },
-  { id: "2", name: "Clinique VetCare", profession: "Clinique Vétérinaire", rating: 4.7, reviewsCount: 342, location: "Casablanca, Bourgogne", distance: "4 km", priceFrom: 250, imageUrl: "", isVerified: true },
-  { id: "3", name: "Paw Spa & Grooming", profession: "Toiletteur", rating: 4.8, reviewsCount: 89, location: "Casablanca, Gauthier", distance: "3.5 km", priceFrom: 150, imageUrl: "", isVerified: true },
-  { id: "4", name: "Karim El Idrissi", profession: "Promeneur de chiens", rating: 5.0, reviewsCount: 45, location: "Casablanca, Anfa", distance: "1 km", priceFrom: 80, imageUrl: "" },
-  { id: "5", name: "Dog Training Center", profession: "Éducateur Canin", rating: 4.6, reviewsCount: 67, location: "Casablanca, Bouskoura", distance: "15 km", priceFrom: 300, imageUrl: "", isVerified: true },
-  { id: "6", name: "Nadia Pet Sitter", profession: "Pet Sitter", rating: 4.9, reviewsCount: 112, location: "Rabat, Agdal", distance: "85 km", priceFrom: 100, imageUrl: "" },
-];
+export default async function ServicesPage() {
+  const supabase = await createClient();
+  const { data: professionals } = await supabase
+    .from('professionals')
+    .select('*, user_profiles(full_name, avatar_url, location)');
 
-export default function ServicesPage() {
+  // Mapping DB pros to UI format
+  const formattedServices = professionals?.map(pro => ({
+    id: pro.user_id,
+    name: pro.user_profiles?.full_name || "Professionnel",
+    profession: pro.profession_type === 'vet' ? 'Vétérinaire' : 'Toiletteur',
+    rating: pro.rating || 4.5,
+    reviewsCount: 24, // Dummy value
+    location: "Casablanca", // Dummy or extract from jsonb
+    distance: "3 km", // Dummy
+    priceFrom: 200, // Dummy
+    imageUrl: pro.user_profiles?.avatar_url || "",
+    isVerified: pro.verified || false,
+  })) || [];
+
   return (
     <div className="container mx-auto px-4 py-8">
       {/* Breadcrumbs */}
@@ -56,10 +67,16 @@ export default function ServicesPage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-        {DUMMY_SERVICES.map((service) => (
+        {formattedServices.map((service) => (
           <ServiceCard key={service.id} {...service} />
         ))}
       </div>
+      
+      {formattedServices.length === 0 && (
+        <div className="text-center py-12 text-muted-foreground">
+          Aucun professionnel disponible pour le moment.
+        </div>
+      )}
       
       <div className="mt-12 flex justify-center">
         <Button variant="outline" className="rounded-xl px-8">Voir plus de résultats</Button>
